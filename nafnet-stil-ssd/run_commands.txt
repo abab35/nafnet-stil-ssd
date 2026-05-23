@@ -1,0 +1,37 @@
+# NAFNet-STIL-SSD 常用命令
+# 这里不写 conda 或环境名，默认你已经进入自己的 Python 环境。
+
+## 1. 快速检查
+
+python -m py_compile stil_denoise/models/nafnet.py stil_denoise/models/__init__.py scripts/train.py scripts/infer.py
+
+python -c "from stil_denoise.utils import load_config; from stil_denoise.models import build_model; import torch; cfg=load_config('configs/streaknet_sn2n_nafnet.yaml'); m=build_model(cfg['model']); x=torch.rand(1,1,64,128); print(type(m).__name__, m(x).shape)"
+
+## 2. 训练 NAFNet + SN2N
+
+python scripts/train.py --config configs/streaknet_sn2n_nafnet.yaml
+
+## 3. 继续上次训练
+# 先把 config 里的 train.epochs 改成新的总 epoch 数，比如 50 -> 100。
+
+python scripts/train.py --config configs/streaknet_sn2n_nafnet.yaml --resume outputs/streaknet_sn2n_nafnet/checkpoints/last.pt
+
+## 4. 推理 NPZ 文件
+
+python scripts/infer.py --config configs/streaknet_sn2n_nafnet.yaml --checkpoint outputs/streaknet_sn2n_nafnet/checkpoints/best.pt --input data/sample_noisy.npz --output outputs/infer_nafnet
+
+## 5. 推理 TIF 文件夹里的指定帧
+
+python scripts/infer.py --config configs/streaknet_sn2n_nafnet.yaml --checkpoint outputs/streaknet_sn2n_nafnet/checkpoints/best.pt --input data/tif_frames --output outputs/infer_nafnet_selected --indices 20,37
+
+## 6. overlap-tile 推理
+
+python scripts/infer.py --config configs/streaknet_sn2n_nafnet.yaml --checkpoint outputs/streaknet_sn2n_nafnet/checkpoints/best.pt --input data/tif_frames --output outputs/infer_nafnet_tiled --tile-size 256,512 --tile-overlap 128 --indices 20,37
+
+## 7. 可视化 predictions.npz
+
+python scripts/visualize_waveforms.py --input outputs/infer_nafnet/predictions.npz --output outputs/figures_nafnet
+
+## 8. 指定可视化哪几张
+
+python scripts/visualize_waveforms.py --input outputs/infer_nafnet/predictions.npz --output outputs/figures_nafnet_selected --indices 0,1,2

@@ -1,0 +1,54 @@
+# NAFNet + SN2N: 单帧对角重采样 + 自约束 Noise2Noise。
+seed: 42
+device: cuda
+
+data:
+  train_path: data/tif_frames
+  val_path: data/tif_frames
+  input_key: noisy
+  batch_size: 8
+  num_workers: 4
+  normalize: percentile
+  percentile_low: 0.001
+  percentile_high: 99.9998
+  pair_mode: sn2n_diagonal
+  sn2n_interpolation: bilinear
+  crop_size: [256, 512]
+
+model:
+  name: nafnet
+  in_channels: 1
+  out_channels: 1
+  width: 64
+  middle_blocks: 12
+  encoder_blocks: [1, 2, 2, 4]
+  decoder_blocks: [1, 1, 2, 2]
+  # STIL 去噪先用残差式输出：denoised = noisy - predicted_noise。
+  residual: true
+  residual_scale: 0.5
+  dropout: 0.0
+
+loss:
+  lambda_n2n: 1.0
+  lambda_sn2n_self: 1.0
+  lambda_peak: 0.0
+  lambda_fft: 0.0
+  lambda_tv: 0.0003
+  peak_temperature: 0.08
+  tv_weight_x: 0.8
+  tv_weight_t: 1.2
+
+train:
+  epochs: 50
+  lr: 0.00008
+  weight_decay: 0.000001
+  scheduler:
+    type: plateau
+    factor: 0.5
+    patience: 3
+    min_lr: 0.000001
+  amp: true
+  grad_clip: 1.0
+  log_interval: 20
+  val_interval: 1
+  output_dir: outputs/streaknet_sn2n_nafnet
